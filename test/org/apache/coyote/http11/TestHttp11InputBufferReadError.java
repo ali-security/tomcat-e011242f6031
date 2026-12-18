@@ -249,6 +249,11 @@ public class TestHttp11InputBufferReadError {
         }
 
         @Override
+        protected void doClose() {
+            // NO-OP
+        }
+
+        @Override
         public boolean isClosed() {
             return false;
         }

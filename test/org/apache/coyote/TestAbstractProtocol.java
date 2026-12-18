@@ -652,7 +652,7 @@ public class TestAbstractProtocol {
                 AbstractProtocol.ConnectionHandler.class.getDeclaredField("connections");
         connectionsField.setAccessible(true);
         Map<?,?> connections = (Map<?,?>) connectionsField.get(handler);
-        return (Processor) connections.get(wrapper.getSocket());
+        return (Processor) connections.get(wrapper);
     }
 
 
@@ -1197,6 +1197,11 @@ public class TestAbstractProtocol {
                 handler.release(this);
             }
             closed = true;
+        }
+
+        @Override
+        protected void doClose() {
+            // NO-OP
         }
 
         @Override
