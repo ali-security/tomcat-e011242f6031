@@ -298,6 +298,29 @@ class Stream extends AbstractStream implements HeaderEmitter {
             headerState = HEADER_STATE_REGULAR;
         }
 
+        if (headerState == HEADER_STATE_REGULAR && coyoteRequest.serverName().isNull() && "host".equals(name)) {
+            int i = -1;
+            boolean valid = true;
+            try {
+                i = Host.parse(value);
+            } catch (IllegalArgumentException iae) {
+                valid = false;
+            }
+            if (valid) {
+                if (i > -1) {
+                    coyoteRequest.serverName().setString(value.substring(0, i));
+                    coyoteRequest.setServerPort(Integer.parseInt(value.substring(i + 1)));
+                } else {
+                    coyoteRequest.serverName().setString(value);
+                }
+                if (!handler.getProtocol().getHttp11Protocol().checkSni(handler.getSniHostName(),
+                        coyoteRequest.serverName().getString())) {
+                    throw new HpackException(sm.getString("stream.host.sni", getConnectionId(),
+                            getIdentifier(), value, handler.getSniHostName()));
+                }
+            }
+        }
+
         switch(name) {
         case ":method": {
             if (coyoteRequest.method().isNull()) {
@@ -430,6 +453,11 @@ class Stream extends AbstractStream implements HeaderEmitter {
                 coyoteRequest.requestURI().isNull()) {
             throw new ConnectionException(sm.getString("stream.header.required",
                     getConnectionId(), getIdentifier()), Http2Error.PROTOCOL_ERROR);
+        }
+        if (coyoteRequest.serverName().isNull()) {
+            close(new StreamException(sm.getString("stream.header.required",
+                    getConnectionId(), getIdentifier()), Http2Error.PROTOCOL_ERROR, getIdentifier().intValue()));
+            return false;
         }
         // Cookie headers need to be concatenated into a single header
         // See RFC 7540 8.1.2.5
